@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "project-review-multiagent"
+version = "0.1.0"
+description = "计算机项目多智能体审查系统 —— 从竞赛、GitHub、Star潜力、毕设等维度评估项目"
+requires-python = ">=3.9"
+authors = [{name = "Project Review Team"}]
+
+[project.scripts]
+project-review = "project_review.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["project_review*"]
