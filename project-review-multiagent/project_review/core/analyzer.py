@@ -1,11 +1,17 @@
 """核心模块：项目分析器 —— 扫描项目并提取结构化信息."""
 
 import os
-import json
-import re
 from pathlib import Path
 from typing import Any
 from dataclasses import dataclass, field, asdict
+
+from project_review.core.language_utils import (
+    LANGUAGE_MAP,
+    IGNORED_DIRS,
+    detect_language,
+    count_lines,
+    estimate_complexity,
+)
 
 
 @dataclass
@@ -25,7 +31,7 @@ class ProjectMetadata:
     root_path: str
     total_files: int = 0
     total_lines: int = 0
-    languages: dict[str, int] = field(default_factory=dict)  # language -> file count
+    languages: dict[str, int] = field(default_factory=dict)
     files: list[FileInfo] = field(default_factory=list)
     has_readme: bool = False
     has_license: bool = False
@@ -46,93 +52,6 @@ class ProjectMetadata:
         d["languages"] = dict(self.languages)
         d["files"] = [asdict(f) for f in self.files]
         return d
-
-
-LANGUAGE_MAP = {
-    ".py": "Python",
-    ".js": "JavaScript",
-    ".ts": "TypeScript",
-    ".tsx": "TypeScript(React)",
-    ".jsx": "JavaScript(React)",
-    ".java": "Java",
-    ".kt": "Kotlin",
-    ".go": "Go",
-    ".rs": "Rust",
-    ".cpp": "C++",
-    ".c": "C",
-    ".h": "C/C++ Header",
-    ".hpp": "C++ Header",
-    ".cs": "C#",
-    ".rb": "Ruby",
-    ".php": "PHP",
-    ".swift": "Swift",
-    ".vue": "Vue",
-    ".svelte": "Svelte",
-    ".html": "HTML",
-    ".css": "CSS",
-    ".scss": "SCSS",
-    ".less": "Less",
-    ".sql": "SQL",
-    ".sh": "Shell",
-    ".yaml": "YAML",
-    ".yml": "YAML",
-    ".json": "JSON",
-    ".toml": "TOML",
-    ".md": "Markdown",
-    ".m": "Objective-C",
-    ".mm": "Objective-C++",
-    ".r": "R",
-    ".dart": "Dart",
-    ".ex": "Elixir",
-    ".exs": "Elixir",
-    ".erl": "Erlang",
-    ".hs": "Haskell",
-    ".scala": "Scala",
-    ".clj": "Clojure",
-    ".lua": "Lua",
-    ".zig": "Zig",
-    ".nim": "Nim",
-    ".ml": "OCaml",
-}
-
-IGNORED_DIRS = {
-    ".git", "__pycache__", "node_modules", ".venv", "venv",
-    ".idea", ".vscode", "target", "build", "dist", ".next",
-    ".nuxt", ".cache", "vendor", ".tox", ".eggs", "*.egg-info",
-    "coverage", ".pytest_cache", ".mypy_cache", ".ruff_cache",
-}
-
-CODE_EXTENSIONS = {
-    ".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".kt", ".go",
-    ".rs", ".cpp", ".c", ".h", ".hpp", ".cs", ".rb", ".php",
-    ".swift", ".vue", ".svelte", ".dart", ".ex", ".exs", ".erl",
-    ".hs", ".scala", ".clj", ".lua", ".zig", ".nim", ".ml",
-    ".m", ".mm", ".r", ".sql", ".sh",
-}
-
-
-def detect_language(filepath: str) -> str:
-    ext = os.path.splitext(filepath)[1].lower()
-    return LANGUAGE_MAP.get(ext, "Unknown")
-
-
-def count_lines(filepath: str) -> int:
-    try:
-        with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
-            return sum(1 for _ in f)
-    except Exception:
-        return 0
-
-
-def estimate_complexity(filepath: str, lines: int) -> str:
-    """基于文件大小给出复杂度估计."""
-    if lines < 50:
-        return "low"
-    if lines < 200:
-        return "medium"
-    if lines < 500:
-        return "high"
-    return "very_high"
 
 
 def analyze_project(root_path: str) -> ProjectMetadata:
